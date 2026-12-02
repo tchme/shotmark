@@ -4,7 +4,10 @@
 
 ## Русский
 
-Shotmark («Кадр») — расширение для Chromium. Оно снимает выбранную область вкладки, позволяет разметить снимок и распознаёт русский и английский текст локально.
+Shotmark («Кадр») снимает выбранную область экрана, позволяет разметить снимок и локально распознаёт русский и английский текст. В [последнем релизе](https://github.com/tchme/shotmark/releases/latest) доступны два варианта:
+
+- **Для Windows** — установщик `Kadr-Setup-<версия>-x64.exe` для снимков рабочего стола и приложений.
+- **Для Chromium** — архив `shotmark-<версия>.zip` для снимков вкладок, распознавания текста на веб-картинках и отправки PNG на Яндекс Диск.
 
 ![Редактор «Кадр» с фигурами, расширяющейся стрелкой и мозаикой](docs/editor.png)
 
@@ -14,7 +17,7 @@ Shotmark («Кадр») — расширение для Chromium. Оно сни�
 
 Распознавание русского и английского текста работает локально. После распознавания выделите нужные символы прямо на снимке и нажмите `Ctrl+C`. **Копировать** и **Сохранить PNG** закрывают редактор после успешного экспорта изображения. При ошибке или отмене окно остаётся открытым. [Сборка установщика](docs/desktop.md).
 
-### Установка расширения
+### Расширение для Chromium
 
 1. Скачайте ZIP расширения из [релизов GitHub](https://github.com/tchme/shotmark/releases) и распакуйте архив.
 2. Откройте `chrome://extensions` и включите режим разработчика.
@@ -25,20 +28,23 @@ Shotmark («Кадр») — расширение для Chromium. Оно сни�
 
 - Добавляйте стрелки, фигуры, маркер и подписи прямо на снимке. Выделите область в режиме **Текст**. `Enter` добавляет строку, `Ctrl+Enter` применяет подпись, `Esc` отменяет ввод.
 - Скрывайте участки мозаикой, мягким размытием или сплошной замазкой. Для конфиденциальных данных используйте сплошную замазку. `Ctrl+Z` отменяет правку, `Ctrl+Shift+Z` возвращает её.
-- Кнопка **Распознать текст** позволяет выделять символы прямо на снимке. Для готовой картинки на сайте используйте **ПКМ → Распознать текст на картинке**. `Ctrl+C` копирует выделение, **Копировать весь текст** — весь результат. `Esc` убирает слой распознавания на странице.
+- Кнопка **Распознать текст** позволяет выделять символы прямо на снимке. В расширении для готовой картинки на сайте используйте **ПКМ → Распознать текст на картинке**. `Ctrl+C` копирует выделение, **Копировать весь текст** — весь результат. `Esc` убирает слой распознавания на странице.
 - **Копировать** и **Сохранить PNG** закрывают редактор после успешного экспорта.
 
-### Яндекс Диск
+### Яндекс Диск в расширении
 
 Кнопка **На Яндекс Диск** загружает отредактированный PNG и создаёт публичную ссылку. Клик по уведомлению открывает снимок. Ссылку также можно открыть или скопировать из карточки в редакторе. Если Яндекс попросит войти, завершите вход и снова нажмите **На Яндекс Диск**. Снимок останется в редакторе.
 
 ### Разработка и лицензия
 
-Инструкции по запуску браузерных тестов есть в [документации для разработчиков](docs/development.md). Код расширения распространяется по [лицензии MIT](LICENSE). Для включённых компонентов Tesseract действуют их собственные лицензии.
+См. [разработку расширения](docs/development.md) и [сборку версии для Windows](docs/desktop.md). Код Shotmark распространяется по [лицензии MIT](LICENSE). Для включённых компонентов Tesseract действуют их собственные лицензии.
 
 ## English
 
-Shotmark is a Chromium extension for capturing and annotating part of a tab and selecting text from screenshots or web images. The browser displays it as **Кадр**. OCR runs locally and supports Russian and English. The optional Yandex Disk action uploads the edited PNG and creates a public link.
+Shotmark (Кадр) captures and annotates screen regions and recognizes Russian and English text locally. The [latest release](https://github.com/tchme/shotmark/releases/latest) has two downloads:
+
+- **Windows** — `Kadr-Setup-<version>-x64.exe` for screenshots of the desktop and apps.
+- **Chromium** — `shotmark-<version>.zip` for tab screenshots, OCR on web images, and uploading PNGs to Yandex Disk.
 
 ![The Shotmark editor with shape tools, a tapered arrow and mosaic redaction](docs/editor.png)
 
@@ -48,7 +54,7 @@ Run `Kadr-Setup-<version>-x64.exe` on Windows 11 x64. Kadr appears in the notifi
 
 The editor recognizes Russian and English text locally. Select individual characters on the image and press Ctrl+C. Image copy and PNG save close the editor after export succeeds. Cancellation or an error keeps the editor open. [Build the installer](docs/desktop.md).
 
-### Install the extension
+### Chromium extension
 
 1. Download and extract the extension ZIP from [GitHub Releases](https://github.com/tchme/shotmark/releases), or clone this repository.
 2. Open `chrome://extensions` and turn on Developer mode.
@@ -65,9 +71,9 @@ The blur tool starts in mosaic mode with three block sizes. It also offers soft 
 
 **Распознать текст** highlights recognized Russian and English lines over the edited image. Drag to select individual characters or a passage, or double-click a word. Press Ctrl+C to copy the selection. Use **Копировать весь текст** to copy everything. **Править текст** allows corrections to the text used by the copy-all button. Further image edits clear the recognition result.
 
-To recognize an existing web image, right-click it and choose **Распознать текст на картинке**. Kadr highlights selectable characters directly over the image in the current tab. Copy a selection with Ctrl+C, use **Копировать весь текст** for the entire result, or dismiss the layer with Esc. For top-level images that the browser protects from direct pixel reads, Kadr works with the visible part of the image in the tab. If the browser blocks access to the page or frame, use region capture and the editor's OCR button.
+In the extension, right-click an existing web image and choose **Распознать текст на картинке**. Kadr highlights selectable characters directly over the image in the current tab. Copy a selection with Ctrl+C, use **Копировать весь текст** for the entire result, or dismiss the layer with Esc. For top-level images that the browser protects from direct pixel reads, Kadr works with the visible part of the image in the tab. If the browser blocks access to the page or frame, use region capture and the editor's OCR button.
 
-### Save to Yandex Disk
+### Yandex Disk in the extension
 
 Click **На Яндекс Диск** to upload the edited PNG to the Disk root and publish a link to that file. Anyone with the link can view it. Click the system notification to open the Yandex Disk viewer, or use the result card in the editor to open or copy the link and close the editor after the action succeeds.
 
@@ -79,4 +85,4 @@ The `ocr` directory includes Tesseract.js 7.0.0, the Tesseract.js Core 7.0.0 LST
 
 ### Development and license
 
-See [Development](docs/development.md) for the browser test setup. The extension code is available under the [MIT License](LICENSE). Bundled OCR components retain their accompanying licenses.
+See [extension development](docs/development.md) and [building the Windows app](docs/desktop.md). Shotmark is available under the [MIT License](LICENSE). Bundled OCR components retain their accompanying licenses.
