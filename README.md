@@ -8,7 +8,13 @@ Shotmark («Кадр») — расширение для Chromium. Оно сни�
 
 ![Редактор «Кадр» с фигурами, расширяющейся стрелкой и мозаикой](docs/editor.png)
 
-### Установка
+### Windows
+
+Откройте установщик `Kadr-Setup-<версия>-x64.exe` для Windows 11 x64. «Кадр» появится в трее. Нажмите `Print Screen` и выделите область на мониторе под указателем. `Win+Shift+S` остаётся доступным для «Ножниц». Горячую клавишу и автозапуск можно настроить через меню значка «Кадра».
+
+Распознавание русского и английского текста работает локально. После распознавания выделите нужные символы прямо на снимке и нажмите `Ctrl+C`. **Копировать** и **Сохранить PNG** закрывают редактор после успешного экспорта изображения. При ошибке или отмене окно остаётся открытым. [Сборка установщика](docs/desktop.md).
+
+### Установка расширения
 
 1. Скачайте ZIP расширения из [релизов GitHub](https://github.com/tchme/shotmark/releases) и распакуйте архив.
 2. Откройте `chrome://extensions` и включите режим разработчика.
@@ -36,7 +42,13 @@ Shotmark is a Chromium extension for capturing and annotating part of a tab and 
 
 ![The Shotmark editor with shape tools, a tapered arrow and mosaic redaction](docs/editor.png)
 
-### Install
+### Windows
+
+Run `Kadr-Setup-<version>-x64.exe` on Windows 11 x64. Kadr appears in the notification area. Press Print Screen and select an area on the display under the pointer. Win+Shift+S still opens Snipping Tool. Set your shortcut and startup preference from the Kadr tray menu.
+
+The editor recognizes Russian and English text locally. Select individual characters on the image and press Ctrl+C. Image copy and PNG save close the editor after export succeeds. Cancellation or an error keeps the editor open. [Build the installer](docs/desktop.md).
+
+### Install the extension
 
 1. Download and extract the extension ZIP from [GitHub Releases](https://github.com/tchme/shotmark/releases), or clone this repository.
 2. Open `chrome://extensions` and turn on Developer mode.

@@ -3,7 +3,7 @@ let reportProgress
 
 async function openWorker() {
   const { createWorker } = globalThis.Tesseract
-  const root = chrome.runtime.getURL('ocr/')
+  const root = new URL('./ocr/', import.meta.url).href
   return new Promise((resolve, reject) => {
     createWorker(['rus', 'eng'], 1, {
       workerPath: `${root}worker.min.js`,

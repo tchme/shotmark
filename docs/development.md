@@ -6,7 +6,7 @@ For the image context menu, `capture.js` injects `page-picture.js` into the fram
 
 `disk.js` uses the signed-in Disk web interface on `disk.yandex.ru` for the explicit cloud export action. Upload the rendered PNG, share the exact generated filename, and validate the returned viewer address. Keep upload and share selectors together in `uploadAndShareOnPage`. `capture.js` handles system notification clicks so they work outside the editor. Check both the signed-out redirect and the signed-in upload and sharing interface when Yandex changes its web client.
 
-The folder is the extension package. Load it as unpacked and use **Reload** in `chrome://extensions` after changes. The `ocr` directory contains the browser bundle, worker, all three LSTM runtime variants and both trained-data files. Keep these assets local and preserve their licenses when upgrading them.
+Load the repository root as the unpacked extension and use **Reload** in `chrome://extensions` after changes. The `desktop/` subtree is only used for the Windows app. Exclude it and build/test outputs when creating a distributable extension ZIP. The `ocr` directory contains the browser bundle, worker, all three LSTM runtime variants and both trained-data files. Keep these assets local and preserve their licenses when upgrading them.
 
 With Node.js 22 or later, run `npm ci`, `npx playwright install chromium`, and `npm test` from the repository root. The suite uses an isolated browser profile, synthetic images, and a simulated Yandex Disk upload. Run artifacts are written under `.test-work/`.
 

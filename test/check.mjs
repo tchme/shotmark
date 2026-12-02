@@ -9,7 +9,7 @@ const testWork = path.join(root, '.test-work')
 await mkdir(testWork, { recursive: true })
 const run = await mkdtemp(path.join(testWork, 'run-'))
 const extension = path.join(run, 'extension')
-const excluded = new Set(['.git', '.test-work', 'graphify-out', 'node_modules', 'test'])
+const excluded = new Set(['.git', '.test-work', 'graphify-out', 'node_modules', 'test', 'desktop'])
 await mkdir(extension)
 for (const entry of await readdir(root)) {
   if (!excluded.has(entry)) await cp(path.join(root, entry), path.join(extension, entry), { recursive: true })

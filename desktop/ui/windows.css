@@ -1,0 +1,60 @@
+:root {
+  color-scheme: dark;
+  font: 14px "Segoe UI", system-ui, sans-serif;
+  color: #e6edf2;
+  background: #171f27;
+  --line: #36434d;
+  --muted: #aab8c3;
+  --mint: #a0e9ce;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0 }
+button, kbd { font: inherit }
+button {
+  min-height: 34px;
+  padding: 6px 12px;
+  color: inherit;
+  background: #222e38;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+button:not(:disabled) { cursor: pointer }
+button:not(:disabled):hover { background: #303e49 }
+button:disabled, input:disabled { opacity: .48 }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px }
+.capture { position: fixed; inset: 0; overflow: hidden; cursor: crosshair; user-select: none; touch-action: none }
+.capture img, #shade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#shade { background: #05090dbc }
+#selection {
+  position: absolute;
+  border: 2px solid var(--mint);
+  box-shadow: 0 0 0 300vmax #05090dbc;
+  pointer-events: none;
+}
+#size, #instruction, #cancel {
+  position: absolute;
+  margin: 0;
+  border: 1px solid #576774;
+  border-radius: 5px;
+  background: #18232c;
+  color: #edf5f9;
+}
+#size { bottom: calc(100% + 6px); left: -2px; padding: 3px 8px; white-space: nowrap; font-size: 13px }
+#size.inside { bottom: auto; top: 4px; left: 4px }
+#instruction { top: 20px; left: 50%; transform: translateX(-50%); padding: 10px 15px; white-space: nowrap; pointer-events: none }
+#instruction kbd { margin-left: 9px; color: var(--mint); font-weight: 600 }
+#cancel { top: 20px; right: 20px; font-size: 19px }
+.settings { padding: 20px 23px }
+.settings header, .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.settings h1 { font-size: 23px; margin: 0 auto 0 0; letter-spacing: -.025em }
+.settings main { margin-top: 21px; border: 1px solid var(--line); border-radius: 9px; background: #1d2730 }
+.setting { min-height: 73px; padding: 13px 15px }
+.setting + .setting { border-top: 1px solid var(--line) }
+.setting h2, .setting label { margin: 0; font-size: 15px; font-weight: 600 }
+.setting p, #status { margin: 4px 0 0; color: var(--muted); line-height: 1.4 }
+.setting input { flex: 0 0 auto; width: 17px; height: 17px; accent-color: var(--mint) }
+.setting .link { margin: 3px 0 0; border: 0; background: none; min-height: 0; padding: 1px 0; color: var(--mint); font-size: 12px }
+#bind { min-width: 100px; color: var(--mint); background: #233832; border-color: #426d61 }
+.settings footer { padding-top: 13px }
+#status[data-error] { color: #ffafb1 }

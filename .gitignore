@@ -1,2 +1,4 @@
 node_modules/
 .test-work/
+desktop/dist/
+desktop/generated/

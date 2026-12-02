@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кадр — настройки</title>
+  <link rel="stylesheet" href="windows.css">
+  <script defer src="settings.js"></script>
+</head>
+<body class="settings">
+  <header>
+    <img src="icon.png" alt="" width="34" height="34">
+    <h1>Настройки</h1>
+    <button id="capture">Снять область</button>
+  </header>
+  <main>
+    <section class="setting">
+      <div>
+        <h2>Горячая клавиша</h2>
+        <button id="reset" class="link">Вернуть Print Screen</button>
+      </div>
+      <button id="bind" aria-label="Назначить горячую клавишу" aria-pressed="false" disabled>Print Screen</button>
+    </section>
+    <section class="setting">
+      <div>
+        <label for="startup">Запускать при входе в Windows</label>
+        <p>Оставаться в трее после запуска</p>
+      </div>
+      <input id="startup" type="checkbox" disabled>
+    </section>
+  </main>
+  <footer>
+    <p id="status" role="status" aria-live="polite">Print Screen снимает область. Win+Shift+S открывает «Ножницы».</p>
+  </footer>
+</body>
+</html>

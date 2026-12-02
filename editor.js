@@ -4,6 +4,7 @@ import { recognize } from './ocr.js'
 import { DiskError, diskHome, notifyDisk, openDiskLogin, sendToDisk } from './disk.js'
 
 const $ = id => document.getElementById(id)
+const desktop = globalThis.kadrDesktop?.editor
 const canvas = $('result')
 const preview = $('preview')
 const context = canvas.getContext('2d', { alpha: false })
@@ -48,6 +49,11 @@ let filename
 let exporting = false
 let diskJob
 let diskNotice
+
+if (desktop) {
+  $('save-disk').hidden = true
+  $('settings').textContent = 'Настройки'
+}
 
 for (const [family, styles] of Object.entries(visualStyles)) {
   for (const [style, name] of styles) {
@@ -320,7 +326,10 @@ async function copy(write, onSuccess) {
   }
 }
 
-$('copy-text').addEventListener('click', () => copy(() => navigator.clipboard.writeText(recognizedText.value), () => status('Текст скопирован')))
+$('copy-text').addEventListener('click', () => copy(
+  () => desktop ? desktop.copyText(recognizedText.value) : navigator.clipboard.writeText(recognizedText.value),
+  () => status('Текст скопирован')
+))
 document.addEventListener('copy', event => {
   const selection = window.getSelection()
   if (!ocrMode || !layer.contains(selection.anchorNode) || !layer.contains(selection.focusNode)) return
@@ -360,6 +369,7 @@ function waitForDownload(id) {
 }
 
 async function savePng() {
+  if (desktop) return desktop.savePng(new Uint8Array(await (await png()).arrayBuffer()), filename)
   const url = URL.createObjectURL(await png())
   try {
     const id = await chrome.downloads.download({ url, filename })
@@ -378,8 +388,12 @@ async function exportImage(write, progress, errorMessage, closeOnSuccess = true)
   for (const button of exportButtons) button.disabled = true
   status(progress)
   try {
-    await write()
-    if (closeOnSuccess) window.close()
+    const saved = await write()
+    if (saved === false) status('Сохранение отменено')
+    else if (closeOnSuccess) {
+      if (desktop) desktop.close()
+      else window.close()
+    }
   } catch (error) {
     console.error(error)
     status(error instanceof DiskError ? error.message : errorMessage, true)
@@ -391,6 +405,7 @@ async function exportImage(write, progress, errorMessage, closeOnSuccess = true)
 }
 
 async function copyPng() {
+  if (desktop) return desktop.copyPng(new Uint8Array(await (await png()).arrayBuffer()))
   const clipboard = navigator.clipboard
   const items = [new ClipboardItem({ 'image/png': png() })]
   if (!('onclipboardchange' in clipboard)) {
@@ -479,10 +494,11 @@ $('zoom-in').addEventListener('click', () => changeZoom(1.25))
 $('zoom-fit').addEventListener('click', () => { zoom = null; updateSize() })
 $('settings').addEventListener('click', async () => {
   try {
+    if (desktop) return await desktop.openSettings()
     await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })
   } catch (error) {
     console.error(error)
-    status('Откройте chrome://extensions/shortcuts в браузере.', true)
+    status(desktop ? 'Не удалось открыть настройки.' : 'Откройте chrome://extensions/shortcuts в браузере.', true)
   }
 })
 
@@ -508,7 +524,8 @@ document.addEventListener('keydown', event => {
 new ResizeObserver(updateSize).observe(viewport)
 
 async function start() {
-  const snapshot = await takeSnapshot(location.hash.slice(1))
+  const snapshot = desktop ? { image: new Blob([await desktop.takeSnapshot()], { type: 'image/png' }) }
+    : await takeSnapshot(location.hash.slice(1))
   if (!snapshot) throw new Error('Capture has already been received or has expired')
   globalThis.history.replaceState(null, '', location.pathname)
   const bitmap = await createImageBitmap(snapshot.image)
@@ -520,12 +537,13 @@ async function start() {
   $('file-name').textContent = filename
   $('loading').hidden = true
   surface.hidden = false
-  setTool(snapshot.region ? 'arrow' : 'crop')
+  setTool(desktop || snapshot.region ? 'arrow' : 'crop')
   render()
 }
 
 start().catch(error => {
   console.error(error)
-  $('loading').textContent = 'Снимок недоступен. Вернитесь во вкладку и сделайте новый.'
+  $('loading').textContent = desktop ? 'Снимок недоступен. Сделайте новый снимок.'
+    : 'Снимок недоступен. Вернитесь во вкладку и сделайте новый.'
   for (const button of document.querySelectorAll('button')) button.disabled = button.id !== 'settings'
 })
