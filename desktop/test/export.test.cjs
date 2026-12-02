@@ -25,15 +25,25 @@ test('save reports completion, cancellation and write failure separately', async
 
 test('copy retries once and requires readable matching image data', async () => {
   const image = value => ({ getSize: () => ({ width: 1, height: 1 }), toBitmap: () => Buffer.from([value]) })
-  const original = image(1)
-  let written = image(2)
+  const original = { bytes: Buffer.from([1]), image: image(1) }
+  const type = 'image/png'
+  const ClipboardItem = class {
+    constructor(items) { this.items = items; this.types = Object.keys(items) }
+    async getType(mime) { return this.items[mime] }
+  }
+  let written = []
   let count = 0
   const clipboard = {
-    writeImage: value => { if (++count === 2) written = value },
-    readImage: () => written
+    write: async () => {
+      if (++count === 1) throw new Error('Busy')
+      if (count === 2) written = [new ClipboardItem({ [type]: new Blob([new Uint8Array([3])]) })]
+    },
+    read: async () => written
   }
-  assert.equal(await copyImage(clipboard, original, { delay: 0 }), true)
+  const nativeImage = { createFromBuffer: bytes => image(bytes[0] === 3 ? 1 : bytes[0]) }
+  const api = { clipboard, ClipboardItem, nativeImage }
+  assert.equal(await copyImage(api, original, { delay: 0 }), true)
   assert.equal(count, 2)
-  written = image(2)
-  await assert.rejects(copyImage(clipboard, original, { delay: 0 }))
+  written = [new ClipboardItem({ [type]: new Blob([new Uint8Array([2])]) })]
+  await assert.rejects(copyImage(api, original, { delay: 0 }), /did not receive/)
 })

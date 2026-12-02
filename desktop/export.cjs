@@ -19,17 +19,27 @@ async function saveImage(dialog, downloads, win, bytes, filename) {
   }
 }
 
-async function copyImage(clipboard, image, { delay } = {}) {
-  const expected = image.toBitmap()
+async function copyImage({ clipboard, ClipboardItem, nativeImage }, { bytes, image }, { delay = 120 } = {}) {
+  const type = 'image/png'
+  const item = new ClipboardItem({ [type]: new Blob([new Uint8Array(bytes)], { type }) })
   const size = image.getSize()
   for (let attempt = 0; attempt < 2; attempt++) {
-    clipboard.writeImage(image)
-    const written = clipboard.readImage()
-    const copy = written.getSize()
-    if (copy.width === size.width && copy.height === size.height && written.toBitmap().equals(expected)) return true
-    if (!attempt) await new Promise(resolve => setTimeout(resolve, delay ?? 120))
+    try {
+      await clipboard.write([item])
+      const written = (await clipboard.read()).find(entry => entry.types.includes(type))
+      if (!written) throw new Error('Clipboard did not receive the PNG')
+      const copied = Buffer.from(await (await written.getType(type)).arrayBuffer())
+      if (copied.equals(bytes)) return true
+      // Windows can return the same image with different PNG encoding.
+      const pixels = nativeImage.createFromBuffer(copied)
+      const copy = pixels.getSize()
+      if (copy.width === size.width && copy.height === size.height && pixels.toBitmap().equals(image.toBitmap())) return true
+      throw new Error('Clipboard did not receive the PNG')
+    } catch (error) {
+      if (attempt) throw error
+      await new Promise(resolve => setTimeout(resolve, delay))
+    }
   }
-  throw new Error('Clipboard did not receive the PNG')
 }
 
 module.exports = { saveImage, copyImage }

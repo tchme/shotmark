@@ -112,6 +112,14 @@ test('desktop selection, OCR, settings, save and copy', { timeout: 100_000 }, as
       }
     })
     assert.equal(selection.length, 1)
+    await app.evaluate(({ clipboard }) => {
+      let copied = ''
+      clipboard.writeText = async value => { copied = value }
+      clipboard.readText = async () => copied.replaceAll('\n', '\r\n')
+    })
+    await editor.locator('#copy-text').click()
+    await editor.waitForFunction(() => document.getElementById('status').textContent === 'Текст скопирован')
+    assert.equal(editor.isClosed(), false)
     await app.evaluate(({ dialog }) => { dialog.showSaveDialog = async () => ({ canceled: true }) })
     await editor.locator('#save-image').click()
     await editor.waitForFunction(() => document.getElementById('status').textContent === 'Сохранение отменено')
@@ -122,17 +130,22 @@ test('desktop selection, OCR, settings, save and copy', { timeout: 100_000 }, as
 
     settings = await reopenSettings()
     editor = await grab(settings)
-    await app.evaluate(({ clipboard, nativeImage }) => {
-      clipboard.writeImage = () => {}
-      clipboard.readImage = () => nativeImage.createEmpty()
+    await app.evaluate(({ clipboard }) => {
+      assertClipboardMethod('write')
+      assertClipboardMethod('read')
+      clipboard.write = async () => {}
+      clipboard.read = async () => []
+      function assertClipboardMethod(name) {
+        if (typeof clipboard[name] !== 'function') throw new Error(`Clipboard API missing: ${name}`)
+      }
     })
     await editor.locator('#copy-image').click()
     await editor.waitForFunction(() => document.getElementById('status').hasAttribute('data-error'))
     assert.equal(editor.isClosed(), false)
     await app.evaluate(({ clipboard }) => {
       let copied
-      clipboard.writeImage = image => { copied = image }
-      clipboard.readImage = () => copied
+      clipboard.write = async items => { copied = items }
+      clipboard.read = async () => copied
     })
     await actionThatCloses(editor, () => editor.locator('#copy-image').click())
   } finally {

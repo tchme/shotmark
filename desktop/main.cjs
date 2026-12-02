@@ -1,5 +1,5 @@
 const {
-  app, BrowserWindow, Menu, Tray, screen, desktopCapturer, clipboard, dialog, ipcMain,
+  app, BrowserWindow, Menu, Tray, screen, desktopCapturer, clipboard, ClipboardItem, dialog, ipcMain,
   nativeImage, protocol, session
 } = require('electron')
 const { readFile, mkdir, writeFile, rename, rm } = require('node:fs/promises')
@@ -335,11 +335,12 @@ function setupIPC() {
         !/^Кадр-[0-9-]+\.png$/.test(filename)) throw new Error('Invalid file name')
     return saveImage(dialog, app.getPath('downloads'), state.win, validPng(data).bytes, filename)
   }))
-  handle('editor:copy', (state, data) => exporting(state, () => copyImage(clipboard, validPng(data).image)))
-  handle('editor:copy-text', (_state, text) => {
+  handle('editor:copy', (state, data) => exporting(state, () => copyImage({ clipboard, ClipboardItem, nativeImage }, validPng(data))))
+  handle('editor:copy-text', async (_state, text) => {
     if (typeof text !== 'string' || text.length > 1_000_000) throw new Error('Invalid OCR text')
-    clipboard.writeText(text)
-    if (clipboard.readText() !== text) throw new Error('Clipboard did not receive OCR text')
+    await clipboard.writeText(text)
+    if ((await clipboard.readText()).replaceAll('\r\n', '\n') !== text.replaceAll('\r\n', '\n'))
+      throw new Error('Clipboard did not receive OCR text')
   })
   handle('editor:settings', () => showSettings())
   listen('editor:close', ({ win }) => win.close())
