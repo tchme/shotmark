@@ -67,9 +67,11 @@ cancel.addEventListener('click', desktop.cancel)
 window.addEventListener('keydown', event => { if (event.key === 'Escape') desktop.cancel() })
 desktop.image().then(async data => {
   image.src = data
-  await image.decode()
+  try { await image.decode() } finally { URL.revokeObjectURL(data) }
   ready = true
+  desktop.ready()
 }).catch(error => {
   console.error(error)
   instruction.textContent = 'Снимок недоступен. Нажмите Esc.'
+  desktop.ready()
 })

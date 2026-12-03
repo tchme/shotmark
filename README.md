@@ -15,6 +15,8 @@ Shotmark («Кадр») снимает выбранную область экр�
 
 Откройте установщик `Kadr-Setup-<версия>-x64.exe` для Windows 11 x64. «Кадр» появится в трее. Нажмите `Print Screen` и выделите область на мониторе под указателем. `Win+Shift+S` остаётся доступным для «Ножниц». Горячую клавишу и автозапуск можно настроить через меню значка «Кадра».
 
+При переходе с версии 0.1.x закройте старый «Кадр» через трей и удалите его через настройки Windows перед установкой новой версии. Назначенная клавиша хранится в профиле пользователя. После перехода проверьте автозапуск в настройках «Кадра».
+
 Распознавание русского и английского текста работает локально. После распознавания выделите нужные символы прямо на снимке и нажмите `Ctrl+C`. **Копировать** и **Сохранить PNG** закрывают редактор после успешного экспорта изображения. При ошибке или отмене окно остаётся открытым. [Сборка установщика](docs/desktop.md).
 
 ### Расширение для Chromium
@@ -51,6 +53,8 @@ Shotmark (Кадр) captures and annotates screen regions and recognizes Russian
 ### Windows
 
 Run `Kadr-Setup-<version>-x64.exe` on Windows 11 x64. Kadr appears in the notification area. Press Print Screen and select an area on the display under the pointer. Win+Shift+S still opens Snipping Tool. Set your shortcut and startup preference from the Kadr tray menu.
+
+When replacing version 0.1.x, quit the old app from the tray and uninstall it through Windows settings before installing the new version. Your shortcut is kept in your user profile. Check the launch at sign-in setting after switching.
 
 The editor recognizes Russian and English text locally. Select individual characters on the image and press Ctrl+C. Image copy and PNG save close the editor after export succeeds. Cancellation or an error keeps the editor open. [Build the installer](docs/desktop.md).
 

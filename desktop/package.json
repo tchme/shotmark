@@ -1,45 +1,14 @@
 {
   "name": "shotmark-desktop",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Shotmark for Windows",
-  "main": "main.cjs",
   "scripts": {
-    "native": "node build-native.cjs",
-    "start": "npm run native && electron .",
-    "test": "npm run native && node --test test/*.test.cjs",
-    "build": "npm run native && electron-builder --win nsis --x64"
+    "start": "tauri dev",
+    "test": "node assets.cjs && cargo test --locked",
+    "build": "tauri build --bundles nsis"
   },
   "devDependencies": {
-    "electron": "45.6.0",
-    "electron-builder": "26.18.0",
-    "playwright": "1.65.1"
-  },
-  "build": {
-    "appId": "io.github.tchme.shotmark",
-    "productName": "Кадр",
-    "artifactName": "Kadr-Setup-${version}-${arch}.${ext}",
-    "files": ["main.cjs", "preload.cjs", "hotkey.cjs", "export.cjs", "ui/**"],
-    "extraResources": [
-      {
-        "from": "..",
-        "to": "shared",
-        "filter": ["editor.html", "editor.css", "editor.js", "drawing.js", "ocr.js", "ocr/**", "word-layer.js", "disk.js", "snapshots.js", "icon.png", "LICENSE"]
-      },
-      { "from": "generated/Hotkey.exe", "to": "Hotkey.exe" }
-    ],
-    "win": {
-      "target": "nsis",
-      "executableName": "Kadr",
-      "icon": "generated/icon.png",
-      "signExecutable": false
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": false,
-      "include": "installer.nsh"
-    }
+    "@tauri-apps/cli": "2.13.0"
   }
 }
