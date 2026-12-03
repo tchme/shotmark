@@ -492,6 +492,13 @@ $('redo').addEventListener('click', () => moveHistory(1))
 $('zoom-out').addEventListener('click', () => changeZoom(1 / 1.25))
 $('zoom-in').addEventListener('click', () => changeZoom(1.25))
 $('zoom-fit').addEventListener('click', () => { zoom = null; updateSize() })
+if (desktop) {
+  viewport.addEventListener('wheel', event => {
+    if (!event.ctrlKey || !event.deltaY) return
+    event.preventDefault()
+    changeZoom(event.deltaY < 0 ? 1.25 : 1 / 1.25)
+  }, { passive: false })
+}
 $('settings').addEventListener('click', async () => {
   try {
     if (desktop) return await desktop.openSettings()

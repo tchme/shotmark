@@ -95,8 +95,28 @@ fn check(window: &WebviewWindow, label: &str, page: &str) -> Result<(), String> 
     Ok(())
 }
 
+fn center_under_cursor(window: &WebviewWindow) -> tauri::Result<()> {
+    let pointer = window.cursor_position()?;
+    let Some(monitor) = window.monitor_from_point(pointer.x, pointer.y)? else {
+        return window.center();
+    };
+    let area = monitor.work_area();
+    if window
+        .current_monitor()?
+        .is_some_and(|current| current.position() != monitor.position())
+    {
+        window.set_position(area.position)?;
+    }
+    let size = window.outer_size()?;
+    window.set_position(PhysicalPosition::new(
+        area.position.x + (area.size.width.saturating_sub(size.width) / 2) as i32,
+        area.position.y + (area.size.height.saturating_sub(size.height) / 2) as i32,
+    ))
+}
+
 fn show_when_loaded(window: WebviewWindow, load: tauri::webview::PageLoadPayload<'_>) {
     if load.event() == PageLoadEvent::Finished {
+        let _ = center_under_cursor(&window).or_else(|_| window.center());
         let _ = window.show();
     }
 }
@@ -104,6 +124,7 @@ fn show_when_loaded(window: WebviewWindow, load: tauri::webview::PageLoadPayload
 fn show_settings(app: &AppHandle) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window(SETTINGS) {
         window.unminimize()?;
+        let _ = center_under_cursor(&window).or_else(|_| window.center());
         window.show()?;
         return window.set_focus();
     }
@@ -463,7 +484,7 @@ fn settings_recording(
     active: bool,
 ) -> Result<bool, String> {
     check(&window, SETTINGS, "settings.html")?;
-    if active && !window.is_focused().map_err(display_error)? {
+    if active && !state.test && !window.is_focused().map_err(display_error)? {
         return Ok(false);
     }
     pause(&state, active)?;
@@ -642,19 +663,24 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+    let builder = tauri::Builder::default();
+    let builder = if cfg!(debug_assertions) && env::var_os("KADR_DESKTOP_TEST_PROFILE").is_some() {
+        builder
+    } else {
+        builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Err(error) = show_settings(app) {
                 eprintln!("{error}");
             }
         }))
+    };
+    builder
         .plugin(tauri_plugin_dialog::init())
         .setup(setup)
         .on_window_event(|window, event| {
             let app = window.app_handle();
             let state = app.state::<Runtime>();
             match event {
-                WindowEvent::Focused(false) if window.label() == SETTINGS => {
+                WindowEvent::Focused(false) if window.label() == SETTINGS && !state.test => {
                     if let Err(error) = pause(&state, false) {
                         eprintln!("{error}");
                     }

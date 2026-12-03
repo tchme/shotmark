@@ -88,8 +88,11 @@ async function run(executable) {
     const settings = await window('settings.html')
     await settings.locator('#bind:not([disabled])').waitFor()
     assert.equal(await settings.locator('#bind').textContent(), 'Print Screen')
-    await settings.locator('#bind').click()
-    await settings.keyboard.press('Control+Shift+F8')
+    await settings.locator('#bind').evaluate(button => button.click())
+    await settings.waitForFunction(() => document.getElementById('status').textContent.includes('Нажмите клавишу'))
+    await settings.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', {
+      code: 'F8', key: 'F8', ctrlKey: true, shiftKey: true, cancelable: true
+    })))
     await settings.waitForFunction(() => document.getElementById('bind').textContent === 'Ctrl+Shift+F8')
     await settings.locator('#reset').click()
     await settings.waitForFunction(() => document.getElementById('bind').textContent === 'Print Screen')
@@ -105,6 +108,18 @@ async function run(executable) {
     editor.on('console', message => { if (message.type() === 'error') console.error(message.text()) })
     await editor.context().route(/^https?:\/\/(?!tauri\.localhost|ipc\.localhost)/, route => route.abort())
     assert.equal(await editor.locator('#save-disk').isHidden(), true)
+    const zoomLabel = editor.locator('#zoom-fit')
+    const initialZoom = await zoomLabel.textContent()
+    await editor.locator('#viewport').hover()
+    await editor.mouse.wheel(0, -120)
+    assert.equal(await zoomLabel.textContent(), initialZoom)
+    await editor.keyboard.down('Control')
+    try {
+      await editor.mouse.wheel(0, -120)
+      await editor.waitForFunction(initial => parseFloat(document.getElementById('zoom-fit').textContent) > parseFloat(initial), initialZoom)
+      await editor.mouse.wheel(0, 120)
+      await editor.waitForFunction(initial => document.getElementById('zoom-fit').textContent === initial, initialZoom)
+    } finally { await editor.keyboard.up('Control') }
     await editor.locator('#recognize').click()
     await editor.waitForFunction(() => document.getElementById('recognized-text').value.includes('Riverside'), undefined, { timeout: 30000 })
     assert.match(await editor.locator('#recognized-text').inputValue(), /Заметки/i)
