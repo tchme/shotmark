@@ -496,7 +496,14 @@ if (desktop) {
   viewport.addEventListener('wheel', event => {
     if (!event.ctrlKey || !event.deltaY) return
     event.preventDefault()
+    if (!original) return
+    const before = surface.getBoundingClientRect()
+    const x = Math.max(0, Math.min(1, (event.clientX - before.left) / before.width))
+    const y = Math.max(0, Math.min(1, (event.clientY - before.top) / before.height))
     changeZoom(event.deltaY < 0 ? 1.25 : 1 / 1.25)
+    const after = surface.getBoundingClientRect()
+    viewport.scrollLeft += after.left + x * after.width - event.clientX
+    viewport.scrollTop += after.top + y * after.height - event.clientY
   }, { passive: false })
 }
 $('settings').addEventListener('click', async () => {

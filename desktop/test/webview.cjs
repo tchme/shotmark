@@ -120,6 +120,30 @@ async function run(executable) {
       await editor.mouse.wheel(0, 120)
       await editor.waitForFunction(initial => document.getElementById('zoom-fit').textContent === initial, initialZoom)
     } finally { await editor.keyboard.up('Control') }
+    const viewport = editor.locator('#viewport')
+    await viewport.evaluate(node => { node.style.maxHeight = '240px' })
+    for (let i = 0; i < 3; i++) await editor.locator('#zoom-in').click()
+    await viewport.evaluate(node => node.scrollTo(200, 100))
+    const bounds = await viewport.boundingBox()
+    const pointer = { x: bounds.x + bounds.width * .7, y: bounds.y + bounds.height * .6 }
+    const surface = editor.locator('#surface')
+    const before = await surface.boundingBox()
+    const anchor = { x: (pointer.x - before.x) / before.width, y: (pointer.y - before.y) / before.height }
+    assert(anchor.x > 0 && anchor.x < 1 && anchor.y > 0 && anchor.y < 1)
+    await editor.mouse.move(pointer.x, pointer.y)
+    await editor.keyboard.down('Control')
+    try {
+      for (const delta of [-120, 120]) {
+        const label = await zoomLabel.textContent()
+        await editor.mouse.wheel(0, delta)
+        await editor.waitForFunction(old => document.getElementById('zoom-fit').textContent !== old, label)
+        const after = await surface.boundingBox()
+        assert(Math.abs(after.x + anchor.x * after.width - pointer.x) < 2, 'horizontal cursor anchor moved')
+        assert(Math.abs(after.y + anchor.y * after.height - pointer.y) < 2, 'vertical cursor anchor moved')
+      }
+    } finally { await editor.keyboard.up('Control') }
+    await viewport.evaluate(node => { node.style.maxHeight = '' })
+    await zoomLabel.click()
     await editor.locator('#recognize').click()
     await editor.waitForFunction(() => document.getElementById('recognized-text').value.includes('Riverside'), undefined, { timeout: 30000 })
     assert.match(await editor.locator('#recognized-text').inputValue(), /Заметки/i)

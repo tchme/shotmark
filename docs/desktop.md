@@ -2,7 +2,7 @@
 
 Kadr captures one region of the display under the pointer. It starts in the notification area, uses Print Screen by default, and enables launch at sign-in on the first run of the installed app. Set your shortcut and launch preference in **Настройки**. A shortcut without modifiers replaces that key while Kadr is running. The Win32 hook leaves Win+Shift+S, Win+L, and Ctrl+Alt+Delete to Windows. Kadr operates on the interactive desktop.
 
-The editor and settings open in the center of the display under the pointer. In the editor, hold Ctrl and scroll over the screenshot to zoom.
+The editor and settings open in the center of the display under the pointer. Hold Ctrl and scroll over the screenshot to zoom around the point under the pointer, within the scrollable image bounds.
 
 ## Run and build
 
