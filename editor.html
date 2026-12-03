@@ -22,7 +22,7 @@
       <button data-tool="arrow" aria-pressed="true"><span aria-hidden="true">↗</span> Стрелки</button>
       <button data-tool="text" aria-pressed="false"><span aria-hidden="true">Aa</span> Текст</button>
       <button data-tool="shape" aria-pressed="false"><span aria-hidden="true">◇</span> Фигуры</button>
-      <button data-tool="pen" aria-pressed="false"><span aria-hidden="true">✎</span> Маркер</button>
+      <button data-tool="pen" aria-pressed="false"><span aria-hidden="true">✎</span> Рисование</button>
       <button data-tool="hide" aria-pressed="false"><span aria-hidden="true">◩</span> Размыть</button>
       <button data-tool="crop" aria-pressed="false"><span aria-hidden="true">⊡</span> Обрезать</button>
       <div class="history" role="group" aria-label="История правок">
@@ -32,6 +32,11 @@
     </div>
     <div id="options" class="options">
       <div id="visual-styles" role="group" aria-label="Стиль стрелки"></div>
+      <div id="drawing-styles" role="group" aria-label="Инструменты рисования" hidden>
+        <button data-drawing="marker" aria-pressed="true"><span aria-hidden="true">▰</span> Маркер</button>
+        <button data-drawing="pen" aria-pressed="false"><span aria-hidden="true">✎</span> Ручка</button>
+        <button data-drawing="underline" aria-pressed="false"><span aria-hidden="true"><u>А</u></span> Подчеркнуть</button>
+      </div>
       <label id="style-label"><span>Стиль</span> <select id="style-select"></select></label>
       <div id="palette" role="group" aria-label="Цвет">
         <button style="--swatch:#ef4955" data-color="#ef4955" aria-pressed="true" aria-label="Красный" title="Красный"></button>

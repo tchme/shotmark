@@ -15,6 +15,7 @@ const layer = $('ocr-layer')
 const recognizedText = $('recognized-text')
 const labelInput = $('label-input')
 const toolButtons = [...$('tools').querySelectorAll('[data-tool]')]
+const drawingButtons = [...$('drawing-styles').children]
 const exportButtons = [$('copy-image'), $('save-image'), $('save-disk')]
 const visualStyles = {
   arrow: [
@@ -27,9 +28,14 @@ const visualStyles = {
   ]
 }
 const hideStyles = [['pixelate', 'Мозаика'], ['blur', 'Мягкое размытие'], ['solid', 'Сплошная замазка']]
+const drawingOptions = {
+  marker: { color: '#f4ba43', weight: '6', hint: 'Проведите по тексту' },
+  pen: { color: '#ef4955', weight: '3', hint: 'Рисуйте от руки' },
+  underline: { color: '#20a977', weight: '3', hint: 'Проведите под текстом. Линия будет горизонтальной' }
+}
 const hints = {
   arrow: 'Протяните от начала к кончику стрелки', text: 'Выделите рамку для текста или нажмите на снимок',
-  shape: 'Протяните рамку', pen: 'Проведите по снимку', hide: 'Выделите область на снимке',
+  shape: 'Протяните рамку', hide: 'Выделите область на снимке',
   crop: 'Выделите фрагмент, который хотите оставить'
 }
 const chosenStyle = {}
@@ -38,6 +44,7 @@ let cursor = 0
 let revision = 0
 let tool = 'arrow'
 let color = '#ef4955'
+let weight = '6'
 let original
 let drag
 let pendingLabel
@@ -95,7 +102,8 @@ function setTool(value) {
 }
 
 function selectedStyle() {
-  return chosenStyle[tool] ?? visualStyles[tool]?.[0][0] ?? (tool === 'hide' ? hideStyles[0][0] : undefined)
+  return chosenStyle[tool] ?? visualStyles[tool]?.[0][0] ??
+    (tool === 'hide' ? hideStyles[0][0] : tool === 'pen' ? 'marker' : undefined)
 }
 
 function updateOptions() {
@@ -112,13 +120,18 @@ function updateOptions() {
     button.hidden = button.dataset.family !== tool
     button.setAttribute('aria-pressed', !button.hidden && button.dataset.style === style)
   }
+  const drawing = tool === 'pen' ? drawingOptions[style] : null
+  $('drawing-styles').hidden = !drawing
+  for (const button of drawingButtons) button.setAttribute('aria-pressed', !!drawing && button.dataset.drawing === style)
   $('palette').hidden = tool === 'crop' || tool === 'hide'
+  for (const swatch of $('palette').children) swatch.setAttribute('aria-pressed', swatch.dataset.color === (drawing?.color ?? color))
   $('weight-label').hidden = tool === 'crop' || (tool === 'hide' && style === 'solid')
+  $('weight').value = drawing?.weight ?? weight
   const mosaic = tool === 'hide' && style === 'pixelate'
   $('weight-caption').textContent = mosaic ? 'Размер блоков' : 'Толщина'
   const levels = mosaic ? ['Мелкие', 'Средние', 'Крупные'] : ['Тонкая', 'Средняя', 'Толстая']
   for (const [index, option] of [...$('weight').options].entries()) option.textContent = levels[index]
-  $('hint').textContent = pendingLabel ? 'Ctrl+Enter — готово · Esc — отмена' : hints[tool]
+  $('hint').textContent = pendingLabel ? 'Ctrl+Enter — готово · Esc — отмена' : drawing?.hint ?? hints[tool]
 }
 
 function updateSize() {
@@ -178,7 +191,8 @@ preview.addEventListener('pointerdown', event => {
   finishLabel()
   const start = point(event)
   const style = selectedStyle()
-  const operation = { tool, from: start, to: start, color, size: Number($('weight').value), style }
+  const ink = tool === 'pen' ? drawingOptions[style].color : color
+  const operation = { tool, from: start, to: start, color: ink, size: Number($('weight').value), style }
   preview.setPointerCapture(event.pointerId)
   drag = { ...operation, points: [start], pointer: event.pointerId }
 })
@@ -186,7 +200,7 @@ preview.addEventListener('pointerdown', event => {
 function updateDrag(event) {
   drag.to = point(event)
   const last = drag.points.at(-1)
-  if (drag.tool === 'pen' && (last.x !== drag.to.x || last.y !== drag.to.y)) drag.points.push(drag.to)
+  if (drag.tool === 'pen' && drag.style !== 'underline' && (last.x !== drag.to.x || last.y !== drag.to.y)) drag.points.push(drag.to)
 }
 
 preview.addEventListener('pointermove', event => {
@@ -203,7 +217,9 @@ preview.addEventListener('pointerup', event => {
   cancelDrag()
   if (operation.tool === 'text') return startLabel(operation)
   const { w, h } = rectangle(operation.from, operation.to)
-  if (operation.tool === 'pen' || (operation.tool === 'arrow' ? Math.hypot(w, h) >= 3 : w >= 2 && h >= 2)) commit(operation)
+  const valid = operation.tool === 'pen' ? operation.style !== 'underline' || w >= 2
+    : operation.tool === 'arrow' ? Math.hypot(w, h) >= 3 : w >= 2 && h >= 2
+  if (valid) commit(operation)
 })
 
 function cancelDrag() {
@@ -479,9 +495,18 @@ $('disk-open').addEventListener('click', async () => {
 })
 
 for (const button of toolButtons) button.addEventListener('click', () => setTool(button.dataset.tool))
+for (const button of drawingButtons) button.addEventListener('click', () => {
+  chosenStyle.pen = button.dataset.drawing
+  updateOptions()
+})
 for (const swatch of $('palette').children) swatch.addEventListener('click', () => {
-  color = swatch.dataset.color
-  for (const button of $('palette').children) button.setAttribute('aria-pressed', button === swatch)
+  if (tool === 'pen') drawingOptions[selectedStyle()].color = swatch.dataset.color
+  else color = swatch.dataset.color
+  updateOptions()
+})
+$('weight').addEventListener('change', event => {
+  if (tool === 'pen') drawingOptions[selectedStyle()].weight = event.target.value
+  else weight = event.target.value
 })
 $('style-select').addEventListener('change', event => {
   chosenStyle[tool] = event.target.value

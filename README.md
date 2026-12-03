@@ -28,7 +28,7 @@ Shotmark («Кадр») снимает выбранную область экр�
 
 ### Снимки и распознавание
 
-- Добавляйте стрелки, фигуры, маркер и подписи прямо на снимке. Выделите область в режиме **Текст**. `Enter` добавляет строку, `Ctrl+Enter` применяет подпись, `Esc` отменяет ввод.
+- Добавляйте стрелки, фигуры и подписи прямо на снимке. В разделе **Рисование** есть полупрозрачный маркер, ручка и горизонтальное подчеркивание. Выделите область в режиме **Текст**. `Enter` добавляет строку, `Ctrl+Enter` применяет подпись, `Esc` отменяет ввод.
 - Скрывайте участки мозаикой, мягким размытием или сплошной замазкой. Для конфиденциальных данных используйте сплошную замазку. `Ctrl+Z` отменяет правку, `Ctrl+Shift+Z` возвращает её.
 - Кнопка **Распознать текст** позволяет выделять символы прямо на снимке. В расширении для готовой картинки на сайте используйте **ПКМ → Распознать текст на картинке**. `Ctrl+C` копирует выделение, **Копировать весь текст** — весь результат. `Esc` убирает слой распознавания на странице.
 - **Копировать** и **Сохранить PNG** закрывают редактор после успешного экспорта.
@@ -69,7 +69,7 @@ On browser pages that block injection, select the region in the editor after the
 
 ### Edit and recognize
 
-Choose an arrow or shape using its icon, then drag to draw it. The editor starts with the tapered arrow, which widens from its tail toward its tip. Shape icons cover the rectangle, ellipse, rounded rectangle, triangle, diamond, hexagon and star. The marker also uses drag gestures. To add a label, drag a text box or click the image and type directly on it. Press Enter for a new line, Ctrl+Enter to apply, or Esc to discard the draft. Clicking outside the box applies it.
+Choose an arrow or shape using its icon, then drag to draw it. The editor starts with the tapered arrow, which widens from its tail toward its tip. Shape icons cover the rectangle, ellipse, rounded rectangle, triangle, diamond, hexagon and star. The Drawing group includes a translucent marker, a freehand pen, and a horizontal underline. To add a label, drag a text box or click the image and type directly on it. Press Enter for a new line, Ctrl+Enter to apply, or Esc to discard the draft. Clicking outside the box applies it.
 
 The blur tool starts in mosaic mode with three block sizes. It also offers soft blur and an opaque mask. Use the opaque mask for information that should not be present in the exported image. Undo and redo with the toolbar or Ctrl+Z / Ctrl+Shift+Z. The editor closes after the image is copied or the PNG download completes. It stays open if either action fails or the download is cancelled.
 

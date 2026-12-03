@@ -137,9 +137,11 @@ function selection(context, { x, y, w, h }) {
   context.strokeRect(x, y, w, h)
 }
 
-function marker(context, { points, size }) {
-  context.globalAlpha = .4
-  context.lineWidth = size * 3
+function ink(context, { points, style }) {
+  if (style !== 'pen') {
+    context.globalAlpha = .4
+    context.lineWidth *= 3
+  }
   context.beginPath()
   context.moveTo(points[0].x, points[0].y)
   for (const { x, y } of points) context.lineTo(x, y)
@@ -254,7 +256,14 @@ export function draw(context, operation, preview = false) {
       else label(context, operation)
       break
     case 'pen':
-      marker(context, operation)
+      if (style === 'underline') {
+        if (w >= 2) {
+          context.beginPath()
+          context.moveTo(from.x, from.y)
+          context.lineTo(to.x, from.y)
+          context.stroke()
+        }
+      } else ink(context, operation)
       break
     case 'crop':
     case 'hide':
