@@ -55,6 +55,9 @@ button:disabled, input:disabled { opacity: .48 }
 .setting p, #status { margin: 4px 0 0; color: var(--muted); line-height: 1.4 }
 .setting input { flex: 0 0 auto; width: 17px; height: 17px; accent-color: var(--mint) }
 .setting .link { margin: 3px 0 0; border: 0; background: none; min-height: 0; padding: 1px 0; color: var(--mint); font-size: 12px }
-#bind { min-width: 100px; color: var(--mint); background: #233832; border-color: #426d61 }
+.bind { min-width: 100px; color: var(--mint); background: #233832; border-color: #426d61; overflow-wrap: anywhere }
 .settings footer { padding-top: 13px }
 #status[data-error] { color: #ffafb1 }
+.toast { min-height: 100vh; display: flex; align-items: center; gap: 12px; padding: 12px 15px; border: 1px solid #426d61; border-radius: 8px; background: #202b34 }
+.toast img { flex: 0 0 auto }
+.toast p { margin: 0; font-weight: 600; line-height: 1.35 }

@@ -34,9 +34,16 @@ pub struct Shortcut {
 }
 
 impl Shortcut {
-    fn validate(&self) -> Result<(), String> {
+    pub fn matches(&self, vk: u32, mask: u8) -> bool {
+        self.vk == vk && self.mask == mask
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
         if !(8..255).contains(&self.vk)
             || self.mask > 15
+            || self.label.is_empty()
+            || self.label.encode_utf16().count() > 64
+            || self.label.chars().any(|character| character <= '\u{001f}')
             || matches!(self.vk, 0x10..=0x12)
             || MODIFIER_KEYS.contains(&self.vk)
             || matches!((self.vk, self.mask), (0x53, 12) | (0x4c, 8) | (0x2e, 3))
@@ -47,13 +54,60 @@ impl Shortcut {
     }
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum CaptureMode {
+    Quick,
+    Editor,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Shortcuts {
+    pub quick: Shortcut,
+    #[serde(alias = "shortcut")]
+    pub editor: Shortcut,
+}
+
+impl Default for Shortcuts {
+    fn default() -> Self {
+        Self {
+            quick: Shortcut {
+                vk: PRINT_SCREEN,
+                mask: 0,
+                label: "Print Screen".into(),
+            },
+            editor: Shortcut {
+                vk: PRINT_SCREEN,
+                mask: 2,
+                label: "Alt+Print Screen".into(),
+            },
+        }
+    }
+}
+
+impl Shortcuts {
+    pub fn conflicts(&self) -> bool {
+        self.quick.matches(self.editor.vk, self.editor.mask)
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        self.quick.validate()?;
+        self.editor.validate()?;
+        if self.conflicts() {
+            return Err("Both hotkeys use the same shortcut.".into());
+        }
+        Ok(())
+    }
+}
+
 pub enum Event {
-    Hit,
+    Hit(CaptureMode),
     Record(u8),
 }
 
 enum Command {
-    Set(Shortcut),
+    Set(Shortcuts),
     Pause(bool),
 }
 
@@ -70,10 +124,10 @@ pub struct Hotkey {
 
 impl Hotkey {
     pub fn start(
-        shortcut: Shortcut,
+        shortcuts: Shortcuts,
         callback: impl Fn(Event) + Send + 'static,
     ) -> Result<Self, String> {
-        shortcut.validate()?;
+        shortcuts.validate()?;
         let (requests, receiver) = mpsc::channel::<Request>();
         let (ready, ready_reply) = mpsc::sync_channel(1);
         let worker = thread::Builder::new()
@@ -102,7 +156,7 @@ impl Hotkey {
                     }
                 }
                 let _unhook = Unhook(hook);
-                let mut keys = KeyFilter::new(shortcut);
+                let mut keys = KeyFilter::new(shortcuts);
                 keys.sync_modifiers();
                 FILTER.with(|filter| filter.replace(Some(keys)));
                 if ready.send(Ok(id)).is_err() {
@@ -117,7 +171,7 @@ impl Hotkey {
                             FILTER.with(|filter| {
                                 if let Some(keys) = filter.borrow_mut().as_mut() {
                                     match request.command {
-                                        Command::Set(shortcut) => keys.shortcut = shortcut,
+                                        Command::Set(shortcuts) => keys.shortcuts = shortcuts,
                                         Command::Pause(active) => {
                                             keys.paused = active;
                                             if !active {
@@ -130,10 +184,10 @@ impl Hotkey {
                             let _ = request.response.send(());
                         }
                         ACTIVATION => {
-                            let event = if message.wParam.0 == 0 {
-                                Event::Hit
-                            } else {
-                                Event::Record(message.lParam.0 as u8)
+                            let event = match message.wParam.0 {
+                                0 => Event::Hit(CaptureMode::Quick),
+                                1 => Event::Hit(CaptureMode::Editor),
+                                _ => Event::Record(message.lParam.0 as u8),
                             };
                             callback(event);
                         }
@@ -152,9 +206,9 @@ impl Hotkey {
         })
     }
 
-    pub fn set(&self, shortcut: Shortcut) -> Result<(), String> {
-        shortcut.validate()?;
-        self.request(Command::Set(shortcut))
+    pub fn set(&self, shortcuts: Shortcuts) -> Result<(), String> {
+        shortcuts.validate()?;
+        self.request(Command::Set(shortcuts))
     }
 
     pub fn pause(&self, paused: bool) -> Result<(), String> {
@@ -196,11 +250,13 @@ unsafe extern "system" fn filter(code: i32, wparam: WPARAM, lparam: LPARAM) -> L
                 keys.handle(event.vkCode, event.flags.0)
             })
         });
-        if let Decision::Hit | Decision::Record(_) = decision {
-            let (kind, mask) = match decision {
-                Decision::Record(mask) => (1, isize::from(mask)),
-                _ => (0, 0),
-            };
+        let notification = match decision {
+            Decision::Hit(CaptureMode::Quick) => Some((0, 0)),
+            Decision::Hit(CaptureMode::Editor) => Some((1, 0)),
+            Decision::Record(mask) => Some((2, isize::from(mask))),
+            _ => None,
+        };
+        if let Some((kind, mask)) = notification {
             if unsafe {
                 PostThreadMessageW(GetCurrentThreadId(), ACTIVATION, WPARAM(kind), LPARAM(mask))
             }
@@ -220,12 +276,12 @@ unsafe extern "system" fn filter(code: i32, wparam: WPARAM, lparam: LPARAM) -> L
 enum Decision {
     Pass,
     Suppress,
-    Hit,
+    Hit(CaptureMode),
     Record(u8),
 }
 
 struct KeyFilter {
-    shortcut: Shortcut,
+    shortcuts: Shortcuts,
     pressed: [bool; 256],
     intercepted: [bool; 256],
     modifiers: u8,
@@ -233,9 +289,9 @@ struct KeyFilter {
 }
 
 impl KeyFilter {
-    fn new(shortcut: Shortcut) -> Self {
+    fn new(shortcuts: Shortcuts) -> Self {
         Self {
-            shortcut,
+            shortcuts,
             pressed: [false; 256],
             intercepted: [false; 256],
             modifiers: 0,
@@ -277,7 +333,8 @@ impl KeyFilter {
             return Decision::Suppress;
         }
         let recording = self.paused && vk == PRINT_SCREEN;
-        if (!recording && (self.paused || vk != self.shortcut.vk))
+        if (!recording
+            && (self.paused || (vk != self.shortcuts.quick.vk && vk != self.shortcuts.editor.vk)))
             || was_pressed
             || (up && vk != PRINT_SCREEN)
         {
@@ -290,15 +347,17 @@ impl KeyFilter {
                 active |= 1 << index;
             }
         }
-        if recording {
-            self.intercepted[key] = !up;
+        let decision = if recording {
             Decision::Record(active)
-        } else if active == self.shortcut.mask {
-            self.intercepted[key] = !up;
-            Decision::Hit
+        } else if self.shortcuts.quick.matches(vk, active) {
+            Decision::Hit(CaptureMode::Quick)
+        } else if self.shortcuts.editor.matches(vk, active) {
+            Decision::Hit(CaptureMode::Editor)
         } else {
             Decision::Pass
-        }
+        };
+        self.intercepted[key] = !up && decision != Decision::Pass;
+        decision
     }
 }
 
@@ -316,20 +375,35 @@ mod tests {
 
     #[test]
     fn print_screen_pairs_release_and_keeps_windows_chords() {
-        let mut keys = KeyFilter::new(shortcut(PRINT_SCREEN, 0));
-        assert_eq!(keys.handle(PRINT_SCREEN, 0), Decision::Hit);
+        let mut keys = KeyFilter::new(Shortcuts::default());
+        assert_eq!(
+            keys.handle(PRINT_SCREEN, 0),
+            Decision::Hit(CaptureMode::Quick)
+        );
         assert_eq!(keys.handle(PRINT_SCREEN, 0), Decision::Suppress);
         assert_eq!(keys.handle(PRINT_SCREEN, KEY_UP), Decision::Suppress);
-        assert_eq!(keys.handle(PRINT_SCREEN, KEY_UP), Decision::Hit);
+        assert_eq!(
+            keys.handle(PRINT_SCREEN, KEY_UP),
+            Decision::Hit(CaptureMode::Quick)
+        );
         assert_eq!(keys.handle(0x5b, 0), Decision::Pass);
         assert_eq!(keys.handle(PRINT_SCREEN, 0), Decision::Pass);
         assert_eq!(keys.handle(0x5b, KEY_UP), Decision::Pass);
         assert_eq!(keys.handle(PRINT_SCREEN, KEY_UP), Decision::Pass);
-        assert_eq!(keys.handle(PRINT_SCREEN, ALT_CONTEXT), Decision::Pass);
+        assert_eq!(
+            keys.handle(PRINT_SCREEN, ALT_CONTEXT),
+            Decision::Hit(CaptureMode::Editor)
+        );
+        assert_eq!(keys.handle(PRINT_SCREEN, ALT_CONTEXT), Decision::Suppress);
+        assert_eq!(keys.handle(PRINT_SCREEN, KEY_UP), Decision::Suppress);
         assert_eq!(
             keys.handle(PRINT_SCREEN, KEY_UP | ALT_CONTEXT),
-            Decision::Pass
+            Decision::Hit(CaptureMode::Editor)
         );
+        assert_eq!(keys.handle(0xa0, 0), Decision::Pass);
+        assert_eq!(keys.handle(0x5b, 0), Decision::Pass);
+        assert_eq!(keys.handle(0x53, 0), Decision::Pass);
+        assert_eq!(keys.handle(0x53, KEY_UP), Decision::Pass);
         for (key, mask) in [(0x53, 12), (0x4c, 8), (0x2e, 3)] {
             assert!(shortcut(key, mask).validate().is_err());
         }
@@ -337,7 +411,7 @@ mod tests {
 
     #[test]
     fn records_print_screen_and_preserves_a_consumed_key_during_rebind() {
-        let mut keys = KeyFilter::new(shortcut(PRINT_SCREEN, 0));
+        let mut keys = KeyFilter::new(Shortcuts::default());
         keys.paused = true;
         assert_eq!(keys.handle(0x4b, 0), Decision::Pass);
         assert_eq!(keys.handle(0x4b, KEY_UP), Decision::Pass);
@@ -349,12 +423,12 @@ mod tests {
             Decision::Record(2)
         );
         keys.paused = false;
-        keys.shortcut = shortcut(0x4b, 5);
+        keys.shortcuts.quick = shortcut(0x4b, 5);
         assert_eq!(keys.handle(0xa3, 0), Decision::Pass);
         assert_eq!(keys.handle(0xa0, 0), Decision::Pass);
-        assert_eq!(keys.handle(0x4b, 0), Decision::Hit);
-        keys.shortcut = shortcut(0x75, 5);
+        assert_eq!(keys.handle(0x4b, 0), Decision::Hit(CaptureMode::Quick));
+        keys.shortcuts.quick = shortcut(0x75, 5);
         assert_eq!(keys.handle(0x4b, KEY_UP), Decision::Suppress);
-        assert_eq!(keys.handle(0x75, 0), Decision::Hit);
+        assert_eq!(keys.handle(0x75, 0), Decision::Hit(CaptureMode::Quick));
     }
 }

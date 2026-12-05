@@ -1,4 +1,4 @@
-use crate::{export, hotkey::Shortcut};
+use crate::{export, hotkey::Shortcuts};
 use serde::{Deserialize, Serialize};
 use std::{env, fs, io, path::Path};
 use winreg::{
@@ -10,24 +10,12 @@ pub const APP_ID: &str = "io.github.tchme.shotmark";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Preferences {
-    pub shortcut: Shortcut,
+    #[serde(flatten)]
+    pub shortcuts: Shortcuts,
     pub startup_initialized: bool,
-}
-
-impl Default for Preferences {
-    fn default() -> Self {
-        Self {
-            shortcut: Shortcut {
-                vk: 44,
-                mask: 0,
-                label: "Print Screen".into(),
-            },
-            startup_initialized: false,
-        }
-    }
 }
 
 impl Preferences {
@@ -36,8 +24,16 @@ impl Preferences {
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
-        if !valid_shortcut(&settings.shortcut) {
-            settings.shortcut = Self::default().shortcut;
+        let defaults = Shortcuts::default();
+        if settings.shortcuts.quick.validate().is_err() {
+            settings.shortcuts.quick = defaults.quick.clone();
+        }
+        // The old default belongs to the quick mode on upgrade.
+        if settings.shortcuts.editor.validate().is_err() || settings.shortcuts.conflicts() {
+            settings.shortcuts.editor = defaults.editor;
+        }
+        if settings.shortcuts.conflicts() {
+            settings.shortcuts.quick = defaults.quick;
         }
         settings
     }
@@ -48,14 +44,6 @@ impl Preferences {
         let bytes = serde_json::to_vec(self).map_err(|error| error.to_string())?;
         export::persist(file, &bytes).map_err(|error| error.to_string())
     }
-}
-
-pub fn valid_shortcut(key: &Shortcut) -> bool {
-    (8..=254).contains(&key.vk)
-        && key.mask <= 15
-        && !key.label.is_empty()
-        && key.label.encode_utf16().count() <= 64
-        && !key.label.chars().any(|character| character <= '\u{001f}')
 }
 
 pub fn startup_available() -> bool {
@@ -137,10 +125,27 @@ mod tests {
         let file = directory.path().join("settings.json");
         fs::write(&file, br#"{"shortcut":{"vk":119,"mask":5,"label":"Ctrl+Shift+F8"},"startupInitialized":true}"#).unwrap();
         let preferences = Preferences::load(&file);
-        assert_eq!(preferences.shortcut.vk, 119);
-        assert_eq!(preferences.shortcut.mask, 5);
+        assert_eq!(preferences.shortcuts.quick, Shortcuts::default().quick);
+        assert_eq!(preferences.shortcuts.editor.vk, 119);
+        assert_eq!(preferences.shortcuts.editor.mask, 5);
         assert!(preferences.startup_initialized);
         preferences.save(&file).unwrap();
-        assert!(Preferences::load(&file).startup_initialized);
+        let saved = Preferences::load(&file);
+        assert!(saved.startup_initialized);
+        assert_eq!(saved.shortcuts.editor, preferences.shortcuts.editor);
+    }
+
+    #[test]
+    fn old_default_binding_becomes_quick_capture() {
+        let directory = tempfile::tempdir().unwrap();
+        let file = directory.path().join("settings.json");
+        fs::write(
+            &file,
+            br#"{"shortcut":{"vk":44,"mask":0,"label":"Print Screen"}}"#,
+        )
+        .unwrap();
+        let preferences = Preferences::load(&file);
+        assert_eq!(preferences.shortcuts.quick, Shortcuts::default().quick);
+        assert_eq!(preferences.shortcuts.editor, Shortcuts::default().editor);
     }
 }

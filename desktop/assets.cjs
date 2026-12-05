@@ -9,7 +9,7 @@ for (const name of ['editor.html', 'editor.css', 'editor.js', 'drawing.js', 'ocr
   'disk.js', 'snapshots.js', 'icon.png', 'LICENSE']) {
   fs.cpSync(path.join(root, name), path.join(output, name), { recursive: true })
 }
-for (const name of ['capture.html', 'capture.js', 'settings.html', 'settings.js', 'windows.css']) {
+for (const name of ['capture.html', 'capture.js', 'settings.html', 'settings.js', 'toast.html', 'windows.css']) {
   fs.copyFileSync(path.join(__dirname, 'ui', name), path.join(output, name))
 }
 

@@ -16,10 +16,17 @@
   <main>
     <section class="setting">
       <div>
-        <h2>Горячая клавиша</h2>
-        <button id="reset" class="link">Вернуть Print Screen</button>
+        <h2>Снимок</h2>
+        <button id="reset-quick" class="link" aria-label="Сбросить привязку снимка" disabled>Сбросить</button>
       </div>
-      <button id="bind" aria-label="Назначить горячую клавишу" aria-pressed="false" disabled>Print Screen</button>
+      <button id="bind-quick" class="bind" aria-label="Назначить клавишу для снимка" aria-pressed="false" disabled>Print Screen</button>
+    </section>
+    <section class="setting">
+      <div>
+        <h2>Снимок с редактором</h2>
+        <button id="reset-editor" class="link" aria-label="Сбросить привязку снимка с редактором" disabled>Сбросить</button>
+      </div>
+      <button id="bind-editor" class="bind" aria-label="Назначить клавишу для снимка с редактором" aria-pressed="false" disabled>Alt+Print Screen</button>
     </section>
     <section class="setting">
       <div>
@@ -30,7 +37,7 @@
     </section>
   </main>
   <footer>
-    <p id="status" role="status" aria-live="polite">Print Screen снимает область. Win+Shift+S открывает «Ножницы».</p>
+    <p id="status" role="status" aria-live="polite">Win+Shift+S открывает «Ножницы».</p>
   </footer>
 </body>
 </html>

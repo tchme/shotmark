@@ -13,7 +13,7 @@ Shotmark («Кадр») снимает выбранную область экр�
 
 ### Windows
 
-Откройте установщик `Kadr-Setup-<версия>-x64.exe` для Windows 11 x64. «Кадр» появится в трее. Нажмите `Print Screen` и выделите область на мониторе под указателем. `Win+Shift+S` остаётся доступным для «Ножниц». Горячую клавишу и автозапуск можно настроить через меню значка «Кадра».
+Откройте установщик `Kadr-Setup-<версия>-x64.exe` для Windows 11 x64. «Кадр» появится в трее. Нажмите `Print Screen` и выделите область на мониторе под указателем. Снимок сразу скопируется в буфер, а в углу появится короткое уведомление «Кадра». Чтобы открыть выбранную область в редакторе, нажмите `Alt+Print Screen`. Обе клавиши и автозапуск можно настроить через меню значка «Кадра». `Win+Shift+S` открывает «Ножницы».
 
 При переходе с версии 0.1.x закройте старый «Кадр» через трей и удалите его через настройки Windows перед установкой новой версии. Назначенная клавиша хранится в профиле пользователя. После перехода проверьте автозапуск в настройках «Кадра».
 
@@ -52,7 +52,7 @@ Shotmark (Кадр) captures and annotates screen regions and recognizes Russian
 
 ### Windows
 
-Run `Kadr-Setup-<version>-x64.exe` on Windows 11 x64. Kadr appears in the notification area. Press Print Screen and select an area on the display under the pointer. Win+Shift+S still opens Snipping Tool. Set your shortcut and startup preference from the Kadr tray menu.
+Run `Kadr-Setup-<version>-x64.exe` on Windows 11 x64. Kadr appears in the notification area. Press Print Screen and select an area on the display under the pointer to copy the screenshot to the clipboard. A small Kadr notification confirms the copy. Press Alt+Print Screen to open the selected area in the editor. Set both shortcuts and your startup preference from the Kadr tray menu. Win+Shift+S opens Snipping Tool.
 
 When replacing version 0.1.x, quit the old app from the tray and uninstall it through Windows settings before installing the new version. Your shortcut is kept in your user profile. Check the launch at sign-in setting after switching.
 

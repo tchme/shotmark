@@ -24,6 +24,7 @@ async function makeFixture(output) {
   try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 660 } })
     await page.setContent('<meta charset="utf-8"><body style="padding:55px;font:700 56px Arial;background:white">' +
+      '<div style="position:fixed;left:8px;top:8px;width:100px;height:40px;background:#2760d4"></div>' +
       'Заметки о путешествии<br>Next stop: Riverside Station')
     await page.screenshot({ path: output })
   } finally { await browser.close() }
@@ -71,14 +72,17 @@ async function run(executable) {
       catch (error) { if (!page.isClosed()) throw error }
       await closed
     }
-    async function selectRegion(settings) {
-      await settings.locator('#capture').evaluate(button => button.click())
-      const overlay = await window('capture.html')
+    async function beginSelection(overlay) {
       await overlay.waitForFunction(() => document.getElementById('image').naturalWidth > 0)
       const viewport = await overlay.evaluate(() => ({ width: innerWidth, height: innerHeight }))
       await overlay.mouse.move(viewport.width * .03, viewport.height * .03)
       await overlay.mouse.down()
       await overlay.mouse.move(viewport.width * .8, viewport.height * .45, { steps: 4 })
+    }
+    async function selectRegion(settings) {
+      await settings.locator('#capture').evaluate(button => button.click())
+      const overlay = await window('capture.html')
+      await beginSelection(overlay)
       await closes(overlay, () => overlay.mouse.up())
       const editor = await window('editor.html')
       await editor.locator('#surface').waitFor()
@@ -86,18 +90,70 @@ async function run(executable) {
     }
 
     const settings = await window('settings.html')
-    await settings.locator('#bind:not([disabled])').waitFor()
-    assert.equal(await settings.locator('#bind').textContent(), 'Print Screen')
-    await settings.locator('#bind').evaluate(button => button.click())
-    await settings.waitForFunction(() => document.getElementById('status').textContent.includes('Нажмите клавишу'))
-    await settings.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', {
-      code: 'F8', key: 'F8', ctrlKey: true, shiftKey: true, cancelable: true
-    })))
-    await settings.waitForFunction(() => document.getElementById('bind').textContent === 'Ctrl+Shift+F8')
-    await settings.locator('#reset').click()
-    await settings.waitForFunction(() => document.getElementById('bind').textContent === 'Print Screen')
+    const quickBinding = settings.locator('#bind-quick')
+    const editorBinding = settings.locator('#bind-editor')
+    const labelIs = (id, label) => settings.waitForFunction(
+      ([id, label]) => document.getElementById(id).textContent === label, [id, label]
+    )
+    async function bind(mode, key) {
+      await settings.locator('#bind-' + mode).evaluate(button => button.click())
+      await settings.waitForFunction(() => document.getElementById('status').textContent.includes('Нажмите клавишу'))
+      await settings.evaluate(key => window.dispatchEvent(new KeyboardEvent('keydown', {
+        code: key, key, ctrlKey: true, shiftKey: true, cancelable: true
+      })), key)
+    }
+    await settings.locator('#bind-quick:not([disabled])').waitFor()
+    assert.equal(await quickBinding.textContent(), 'Print Screen')
+    assert.equal(await editorBinding.textContent(), 'Alt+Print Screen')
+    await bind('editor', 'F8')
+    await labelIs('bind-editor', 'Ctrl+Shift+F8')
+    await bind('quick', 'F8')
+    await settings.waitForFunction(() => document.getElementById('status').textContent.includes('другому режиму'))
+    assert.equal(await quickBinding.textContent(), 'Print Screen')
+    await bind('quick', 'F9')
+    await labelIs('bind-quick', 'Ctrl+Shift+F9')
+    const savedBindings = JSON.parse(await readFile(path.join(folder, 'settings.json'), 'utf8'))
+    assert.equal(savedBindings.quick.vk, 120)
+    assert.equal(savedBindings.editor.vk, 119)
+    await settings.locator('#reset-quick').click()
+    await labelIs('bind-quick', 'Print Screen')
+    await settings.locator('#reset-editor').click()
+    await labelIs('bind-editor', 'Alt+Print Screen')
 
-    await settings.locator('#capture').click()
+    await settings.evaluate(() => window.kadrDesktop.settings.capture('quick'))
+    const cancelled = await window('capture.html')
+    await beginSelection(cancelled)
+    await closes(cancelled, () => cancelled.keyboard.down('Escape'))
+    assert.equal(await readFile(clipboard, 'utf8'), '')
+    assert.equal(pages().some(page => page.url().endsWith('/toast.html')), false)
+
+    await writeFile(clipboard, 'fail')
+    await settings.evaluate(() => window.kadrDesktop.settings.capture('quick'))
+    const quick = await window('capture.html')
+    await beginSelection(quick)
+    await quick.mouse.up()
+    await quick.waitForFunction(() => document.getElementById('instruction').textContent.includes('Не удалось скопировать'))
+    assert.equal(pages().some(page => page.url().endsWith('/toast.html')), false)
+    assert.equal(await readFile(clipboard, 'utf8'), 'fail')
+    await writeFile(clipboard, '')
+    await beginSelection(quick)
+    await closes(quick, () => quick.mouse.up())
+    const toast = await window('toast.html')
+    assert.equal(await toast.getByRole('status').textContent(), 'Скриншот сделан и сохранён в буфер')
+    assert.equal(pages().some(page => page.url().endsWith('/editor.html')), false)
+    const quickCrop = await settings.evaluate(async encoded => {
+      const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const context = canvas.getContext('2d')
+      context.drawImage(bitmap, 0, 0)
+      return { width: bitmap.width, height: bitmap.height, pixel: [...context.getImageData(0, 0, 1, 1).data] }
+    }, (await readFile(clipboard)).toString('base64'))
+    assert(Math.abs(quickCrop.width - 924) <= 3 && Math.abs(quickCrop.height - 277) <= 3, 'Unexpected quick crop size')
+    assert.deepEqual(quickCrop.pixel, [39, 96, 212, 255])
+    await toast.waitForEvent('close', { timeout: 5000 })
+
+    await settings.locator('#capture').evaluate(button => button.click())
     const firstCapture = await window('capture.html')
     await firstCapture.waitForFunction(() => document.getElementById('image').naturalWidth > 0)
     await firstCapture.mouse.click(10, 10)
@@ -194,7 +250,7 @@ async function run(executable) {
     await writeFile(clipboard, '')
     await closes(editor, () => editor.locator('#copy-image').click())
     assert.equal((await readFile(clipboard)).subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
-    console.log('WebView2 capture, hotkey settings, offline Russian/English OCR and export passed.')
+    console.log('WebView2 quick capture, toast, editor, hotkey settings, offline Russian/English OCR and export passed.')
   } finally {
     if (app && app.exitCode === null && app.pid) {
       const closed = once(app, 'exit')

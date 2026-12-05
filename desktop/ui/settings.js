@@ -1,6 +1,9 @@
 const desktop = globalThis.kadrDesktop.settings
-const bind = document.getElementById('bind')
-const reset = document.getElementById('reset')
+const controls = ['quick', 'editor'].map(mode => ({
+  mode,
+  bind: document.getElementById(`bind-${mode}`),
+  reset: document.getElementById(`reset-${mode}`)
+}))
 const startup = document.getElementById('startup')
 const status = document.getElementById('status')
 const simpleKeys = {
@@ -15,9 +18,10 @@ const simpleKeys = {
   AudioVolumeUp: 175, MediaTrackNext: 176, MediaTrackPrevious: 177, MediaStop: 178, MediaPlayPause: 179
 }
 const caps = { Space: 'Пробел', PrintScreen: 'Print Screen', ArrowLeft: '←', ArrowUp: '↑', ArrowRight: '→', ArrowDown: '↓' }
-const initial = { vk: 44, mask: 0, label: 'Print Screen' }
-let selected = initial
-let recording = false
+let defaults
+let shortcuts
+let available = false
+let recording = null
 let pending = false
 
 function show(message, error = false) {
@@ -26,9 +30,15 @@ function show(message, error = false) {
 }
 
 function render() {
-  bind.textContent = recording ? 'Ожидаем клавишу…' : selected.label
-  bind.setAttribute('aria-pressed', recording)
-  reset.disabled = !recording && selected.vk === 44 && selected.mask === 0
+  for (const { mode, bind, reset } of controls) {
+    const active = recording === mode
+    const selected = shortcuts[mode]
+    bind.textContent = active ? 'Ожидаем клавишу…' : selected.label
+    bind.setAttribute('aria-pressed', active)
+    bind.disabled = pending || !available
+    reset.disabled = pending || !available ||
+      (!active && selected.vk === defaults[mode].vk && selected.mask === defaults[mode].mask)
+  }
 }
 
 function readKey(event) {
@@ -44,31 +54,36 @@ function readKey(event) {
   return { vk: simpleKeys[code], name: caps[code] ?? (event.key === 'Unidentified' ? code : event.key) }
 }
 
-async function setRecording(active) {
-  recording = active
+async function setRecording(mode) {
+  recording = mode
   render()
   try {
-    if (!await desktop.recording(active)) throw new Error('Hotkey recording could not start')
-    if (active && recording) show('Нажмите клавишу или сочетание. Esc отменяет назначение.')
+    if (!await desktop.recording(Boolean(mode))) throw new Error('Hotkey recording could not start')
+    if (mode && recording === mode) show('Нажмите клавишу или сочетание. Esc отменяет назначение.')
   } catch {
-    recording = false
+    recording = null
     render()
     show('Не удалось изменить горячую клавишу. Перезапустите «Кадр».', true)
   }
 }
 
-async function assign(shortcut) {
+async function assign(mode, shortcut) {
   if (pending) return
   pending = true
-  recording = false
+  recording = null
   render()
   try {
-    if (!await desktop.assign(shortcut)) {
+    const result = await desktop.assign(mode, shortcut)
+    if (result === 'conflict') {
+      show('Это сочетание уже назначено другому режиму снимка.', true)
+      return
+    }
+    if (result !== 'saved') {
       show('Это сочетание зарезервировано. Текущая клавиша сохранена.', true)
       return
     }
-    selected = shortcut
-    show(`Снимок области: ${selected.label}.`)
+    shortcuts[mode] = shortcut
+    show(`${mode === 'quick' ? 'Снимок' : 'Снимок с редактором'} — ${shortcut.label}.`)
   } catch {
     show('Не удалось сохранить горячую клавишу. Попробуйте ещё раз.', true)
   } finally {
@@ -80,16 +95,18 @@ async function assign(shortcut) {
 function printScreen(mask) {
   if (!recording) return
   const modifiers = ['Ctrl', 'Alt', 'Shift', 'Win'].filter((_label, index) => mask & (1 << index))
-  void assign({ vk: 44, mask, label: [...modifiers, 'Print Screen'].join('+') })
+  void assign(recording, { vk: 44, mask, label: [...modifiers, 'Print Screen'].join('+') })
 }
 
 desktop.onPrintScreen(printScreen)
-bind.addEventListener('click', () => { if (!pending) void setRecording(!recording) })
-reset.addEventListener('click', () => void assign(initial))
-document.getElementById('capture').addEventListener('click', desktop.capture)
+for (const { mode, bind, reset } of controls) {
+  bind.addEventListener('click', () => void setRecording(recording === mode ? null : mode))
+  reset.addEventListener('click', () => void assign(mode, defaults[mode]))
+}
+document.getElementById('capture').addEventListener('click', () => desktop.capture('editor'))
 window.addEventListener('blur', () => {
   if (!recording) return
-  recording = false
+  recording = null
   render()
   show('Назначение отменено.')
 })
@@ -97,7 +114,7 @@ window.addEventListener('keydown', event => {
   if (!recording || event.repeat) return
   event.preventDefault()
   if (event.key === 'Escape') {
-    void setRecording(false)
+    void setRecording(null)
     show('Назначение отменено.')
     return
   }
@@ -106,7 +123,7 @@ window.addEventListener('keydown', event => {
   const labels = [event.ctrlKey && 'Ctrl', event.altKey && 'Alt', event.shiftKey && 'Shift', event.metaKey && 'Win']
   const mask = labels.reduce((value, label, index) => label ? value | (1 << index) : value, 0)
   if (key.vk === 44) printScreen(mask)
-  else void assign({ vk: key.vk, mask, label: [...labels.filter(Boolean), key.name].join('+') })
+  else void assign(recording, { vk: key.vk, mask, label: [...labels.filter(Boolean), key.name].join('+') })
 })
 
 startup.addEventListener('change', async () => {
@@ -122,10 +139,11 @@ startup.addEventListener('change', async () => {
 })
 
 desktop.current().then(settings => {
-  selected = settings.shortcut
+  shortcuts = settings.shortcuts
+  defaults = settings.defaults
   startup.checked = settings.startup
   startup.disabled = !settings.startupAvailable
-  bind.disabled = Boolean(settings.hotkeyError)
+  available = !settings.hotkeyError
   if (settings.hotkeyError) show(settings.hotkeyError, true)
   render()
 }).catch(() => show('Не удалось загрузить настройки.', true))

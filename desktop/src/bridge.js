@@ -20,13 +20,13 @@ if (location.origin === 'https://tauri.localhost') {
     },
     settings: {
       current: () => invoke('settings_current'),
-      assign: shortcut => invoke('settings_assign', { shortcut }),
+      assign: (mode, shortcut) => invoke('settings_assign', { mode, shortcut }),
       recording: active => invoke('settings_recording', { active }),
       onPrintScreen: callback => {
         window.__TAURI__.event.listen('kadr-printscreen', event => callback(event.payload)).catch(console.error)
       },
       startup: enabled => invoke('settings_startup', { enabled }),
-      capture: () => dispatch('settings_capture')
+      capture: mode => dispatch('settings_capture', { mode })
     }
   }
 }

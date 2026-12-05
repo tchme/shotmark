@@ -59,12 +59,14 @@ document.body.addEventListener('pointerup', async event => {
   } catch (error) {
     console.error(error)
     reset()
-    instruction.textContent = 'Не удалось сохранить область. Попробуйте ещё раз.'
+    instruction.textContent = error === 'clipboardUnavailable'
+      ? 'Не удалось скопировать снимок. Попробуйте ещё раз.'
+      : 'Не удалось обработать область. Попробуйте ещё раз.'
   } finally { pending = false }
 })
 
-cancel.addEventListener('click', desktop.cancel)
-window.addEventListener('keydown', event => { if (event.key === 'Escape') desktop.cancel() })
+cancel.addEventListener('click', () => { if (!pending) desktop.cancel() })
+window.addEventListener('keydown', event => { if (!pending && event.key === 'Escape') desktop.cancel() })
 desktop.image().then(async data => {
   image.src = data
   try { await image.decode() } finally { URL.revokeObjectURL(data) }
